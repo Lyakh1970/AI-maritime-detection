@@ -1,0 +1,510 @@
+# AI_VISION_SYSTEM — Roadmap до сентября 2026
+
+## 1. Контекст
+
+AI_VISION_SYSTEM рассматривается как отдельный R&D / pilot project в рамках общей цифровой трансформации флота Fishery Group.
+
+Цель проекта на текущем этапе — не построить сразу полнофункциональную систему предупреждения коллизий для всего флота, а последовательно проверить техническую реализуемость shipboard AI vision stack на базе Jetson Orin NX, с использованием реальных видеопотоков судовых камер и baseline-моделей детекции.
+
+Проект должен развиваться параллельно с другими приоритетными направлениями:
+
+- отказ от UTM VANIR как промежуточного сетевого слоя;
+- перенос failover / traffic balancing / backup logic на OPNsense;
+- ввод в действие billing system на базе captive portal + RADIUS + PostgreSQL;
+- развитие BearBox Store;
+- развитие FisheryUnited Radio (FUR);
+- Fleet AIS Hub;
+- DEV SERVER / BEAR-CORE-LP как центральная инженерная платформа.
+
+Поэтому AI_VISION_SYSTEM до сентября 2026 должен вестись как ограниченный pilot / validation track с чётким scope и измеримыми deliverables.
+
+---
+
+## 2. Главная цель этапа до сентября 2026
+
+### Strategic goal
+Подтвердить, что локальный edge AI node на базе Jetson Orin NX может устойчиво принимать RTSP-потоки, выполнять baseline object detection на морских сценах и формировать полезные события для дальнейшей логики оповещений.
+
+### Practical goal
+К сентябрю 2026 получить работающий стенд и pilot baseline, который:
+
+- принимает 1–3 RTSP-потока;
+- выполняет inference на Jetson Orin NX;
+- сохраняет snapshots / clips / logs;
+- позволяет оценить качество детекции на реальных maritime scenes;
+- даёт основание для решения: масштабировать / дорабатывать / отдавать часть на аутсорс.
+
+---
+
+## 3. Что НЕ является целью текущего этапа
+
+До сентября 2026 проект **не должен** пытаться в полном объёме реализовать:
+
+- сертифицированную collision avoidance system;
+- полноценную замену BNWAS;
+- production rollout на весь флот;
+- глубокую fusion-интеграцию с радарами, ECDIS и bridge systems;
+- сложную операторскую HMI для мостика;
+- окончательную alarm logic для навигационной эксплуатации.
+
+Это всё относится к следующим этапам после подтверждения технической реализуемости.
+
+---
+
+## 4. Базовая концепция первого этапа
+
+### Phase-1 hypothesis
+Если собрать один edge AI стенд на базе Jetson Orin NX 16GB и подать на него реальные или архивные RTSP-потоки с судовых камер, то можно:
+
+- запустить baseline detector;
+- оценить пригодность YOLO-class pipeline для maritime targets;
+- понять реальные требования к вычислениям, памяти, FPS и охлаждению;
+- выявить ограничения данных, камер и среды;
+- подготовить основу для pilot deployment.
+
+---
+
+## 5. Ключевой принцип управления проектом
+
+Проект должен идти по принципу:
+
+**Narrow scope -> Working prototype -> Real data -> Evaluation -> Decision**
+
+А не по принципу:
+
+**Big architecture -> endless research -> no deployment**
+
+---
+
+## 6. Общий timeline
+
+### Период:
+**март 2026 — середина сентября 2026**
+
+С разделением на 5 фаз:
+
+1. Preparation & procurement
+2. Lab stand bring-up
+3. RTSP ingest & baseline inference
+4. Dataset / evaluation / fine-tuning decision
+5. Pilot packaging & go / no-go decision
+
+---
+
+## 7. Фаза 0 — Project framing
+### Срок
+Сразу / ближайшие 3–7 дней
+
+### Цель
+Зафиксировать scope проекта и не дать ему расползтись.
+
+### Deliverables
+- `PROJECT_SCOPE.md`
+- `ROADMAP_AI_VISION_SYSTEM.md`
+- `SUCCESS_CRITERIA.md`
+- `RISKS_AND_ASSUMPTIONS.md`
+
+### Нужно зафиксировать
+- что проект до сентября 2026 является pilot / R&D track;
+- что целевой результат — рабочий стенд и baseline;
+- что production deployment на весь флот в этот период не планируется;
+- какие суда / камеры / потоки будут использоваться для первых тестов;
+- какие внутренние ресурсы доступны;
+- что можно делать своими силами, а что потенциально отдаётся наружу.
+
+### Критерий завершения
+Проект описан в виде ограниченного и понятного технического трека, а не абстрактной идеи.
+
+---
+
+## 8. Фаза 1 — Hardware selection and procurement
+### Срок
+Вторая половина марта 2026
+
+### Цель
+Собрать один тестовый комплект, пригодный для lab validation и дальнейшего масштабирования.
+
+### Рекомендуемая базовая конфигурация
+- Jetson Orin NX 16GB;
+- carrier board с dual Ethernet;
+- NVMe SSD;
+- стабильное питание;
+- рабочее активное охлаждение;
+- корпус / enclosure;
+- возможность 24/7 запуска на стенде.
+
+### Что нужно решить
+- брать готовый boxed solution или semi-custom kit;
+- проверить состав конкретного комплекта;
+- проверить наличие SSD / Wi-Fi / PSU в поставке;
+- проверить совместимость корпуса и carrier board;
+- определить схему питания для лаборатории и для shipboard pilot.
+
+### Deliverables
+- `HARDWARE_DECISION.md`
+- `BOM_LAB_STAND.xlsx` / `.md`
+- `PROCUREMENT_LIST.md`
+- `VENDOR_OPTIONS.md`
+
+### Критерий завершения
+Заказан и понятен полный комплект железа для одного стенда без критических неизвестных.
+
+---
+
+## 9. Фаза 2 — Lab stand bring-up in Las Palmas
+### Срок
+Конец марта — апрель 2026
+
+### Цель
+Развернуть физический стенд и сделать его устойчиво работающим как edge AI node.
+
+### Подзадачи
+- физическая сборка устройства;
+- установка JetPack / Ubuntu / базового software stack;
+- настройка SSD и storage layout;
+- настройка Docker / containers;
+- настройка сетевых интерфейсов;
+- базовый health monitoring;
+- проверка автозапуска сервисов;
+- проверка поведения после reboot / power loss.
+
+### Минимальный software stack
+- OS / JetPack;
+- Docker / docker compose;
+- RTSP ingest service;
+- inference service placeholder;
+- logging;
+- storage for snapshots / clips / metadata;
+- simple API or local web panel for status.
+
+### Deliverables
+- `LAB_SETUP.md`
+- `INSTALLATION_NOTES.md`
+- `NETWORKING.md`
+- `SERVICE_LAYOUT.md`
+- `RECOVERY_AND_REBOOT_BEHAVIOR.md`
+
+### Критерий завершения
+Стенд стабильно работает 24/7 в лаборатории, перезапускается после reboot и готов к приёму потоков.
+
+---
+
+## 10. Фаза 3 — RTSP ingest and baseline inference
+### Срок
+Апрель — май 2026
+
+### Цель
+Добиться устойчивого приёма RTSP и baseline detection на реальных или записанных maritime scenes.
+
+### Подзадачи
+- подключить 1–3 RTSP-источника;
+- протестировать ingest latency и стабильность;
+- настроить decode / resize / preprocess pipeline;
+- запустить baseline detector;
+- получать bounding boxes и confidence scores;
+- сохранять snapshots / short clips / event logs.
+
+### Допустимые источники на этом этапе
+- live RTSP со стендов;
+- live RTSP с судов;
+- архивные видеозаписи;
+- вручную поданные тестовые клипы;
+- смешанный режим.
+
+### Что оцениваем
+- FPS;
+- latency;
+- CPU/GPU load;
+- RAM usage;
+- storage usage;
+- thermal behavior;
+- network stability;
+- устойчивость к долгой работе.
+
+### Deliverables
+- `RTSP_PIPELINE.md`
+- `BASELINE_INFERENCE.md`
+- `PERFORMANCE_NOTES.md`
+- `TEST_LOG_YYYY_MM.md`
+
+### Критерий завершения
+Есть рабочий pipeline от RTSP до event snapshot/clip/log.
+
+---
+
+## 11. Фаза 4 — Dataset and model evaluation
+### Срок
+Май — июнь 2026
+
+### Цель
+Понять, насколько pretrained baseline-модель пригодна для морских сцен и чего не хватает для практического использования.
+
+### Подзадачи
+- собирать типовые фрагменты сцен;
+- классифицировать успешные и неуспешные детекции;
+- выделить типы целей:
+  - суда;
+  - лодки;
+  - малые цели;
+  - береговые объекты;
+  - огни;
+  - ложные источники;
+  - reflections / wave clutter;
+  - thermal artifacts;
+- определить наиболее частые false positives / false negatives;
+- решить, нужен ли fine-tuning.
+
+### Выходы этой фазы
+1. baseline model работает достаточно хорошо -> продолжаем без обучения;
+2. baseline model частично годится -> нужен fine-tuning;
+3. baseline model плохо работает -> нужен другой подход / подрядчик / другая архитектура.
+
+### Deliverables
+- `DATASET_STRATEGY.md`
+- `OBJECT_CLASSES.md`
+- `FALSE_POSITIVE_ANALYSIS.md`
+- `MODEL_EVALUATION_REPORT.md`
+- `ANNOTATION_PLAN.md` (если потребуется)
+
+### Критерий завершения
+Принято решение: хватает baseline или нужно дообучение / аутсорс ML-части.
+
+---
+
+## 12. Фаза 5 — Pilot event logic
+### Срок
+Июнь — июль 2026
+
+### Цель
+Добавить минимально полезную прикладную логику поверх детекции.
+
+### Что входит в pilot logic
+- confidence thresholding;
+- suppression повторяющихся событий;
+- cooldown logic;
+- snapshot + clip generation;
+- event metadata;
+- простая классификация типа события;
+- базовая доставка уведомления / webhook / Telegram / dashboard.
+
+### Что пока не входит
+- collision prediction;
+- CPA/TCPA calculation;
+- radar fusion;
+- AIS target fusion;
+- bridge alarm integration;
+- certified safety workflow.
+
+### Deliverables
+- `EVENT_LOGIC.md`
+- `ALERTING_FLOW.md`
+- `EVENT_SCHEMA.sql` / `.md`
+- `PILOT_USE_CASES.md`
+
+### Критерий завершения
+Система не только детектирует, но и формирует понятные и воспроизводимые события.
+
+---
+
+## 13. Фаза 6 — Integration thinking and architecture decision
+### Срок
+Июль — август 2026
+
+### Цель
+Подготовить решение о дальнейшей архитектуре проекта.
+
+### Нужно ответить на вопросы
+- достаточно ли одного edge AI node на судно;
+- сколько потоков реалистично обрабатывать локально;
+- нужно ли разделять inference и storage;
+- нужен ли центральный сервер для event aggregation;
+- как AI_VISION_SYSTEM будет соотноситься с:
+  - Fleet AIS Hub;
+  - FisheryUnited Radio;
+  - BEAR-CORE-LP;
+  - shipboard OPNsense ecosystem;
+- какой объём логики можно переносить на shore side;
+- что обязательно оставлять onboard.
+
+### Deliverables
+- `TARGET_ARCHITECTURE_V1.md`
+- `EDGE_VS_CORE_SPLIT.md`
+- `SCALING_ASSUMPTIONS.md`
+
+### Критерий завершения
+Есть версия V1 архитектуры на основе практических результатов, а не только концептуальных идей.
+
+---
+
+## 14. Фаза 7 — September decision gate
+### Срок
+Август — середина сентября 2026
+
+### Цель
+Принять управленческое решение по следующему этапу проекта.
+
+### Возможные решения
+#### Option A — continue internally
+Если baseline показал хорошие результаты и проект укладывается в ресурсные возможности.
+
+#### Option B — hybrid model
+Если архитектура понятна, но fine-tuning / CV optimization лучше отдать внешним специалистам.
+
+#### Option C — suspend / freeze
+Если качество данных, камер или модели недостаточно для разумного продолжения в текущем виде.
+
+### Deliverables
+- `GO_NO_GO_REPORT.md`
+- `NEXT_PHASE_PROPOSAL.md`
+- `OUTSOURCE_SCOPE.md` (если нужен подрядчик)
+
+### Критерий завершения
+Есть документированное решение, что делать с проектом после сентября 2026.
+
+---
+
+## 15. Что делать своими силами
+
+### Внутри проекта целесообразно оставить
+- постановку задачи;
+- выбор hardware platform;
+- сбор стенда;
+- RTSP ingestion;
+- базовую инфраструктуру;
+- сбор и каталогизацию данных;
+- формулировку классов объектов и use cases;
+- критерии качества;
+- архитектурные решения;
+- интеграционное видение;
+- event logic и связь с экосистемой флота.
+
+---
+
+## 16. Что можно отдавать на аутсорс
+
+### При необходимости можно передать наружу
+- annotation / labeling dataset;
+- fine-tuning YOLO or similar detector;
+- optimization for TensorRT / deployment tuning;
+- advanced tracking and model packaging;
+- специализированную CV/ML аналитику;
+- UI / visualization layer;
+- QA по модели на размеченных датасетах.
+
+### Но нельзя отдавать наружу без своей подготовки
+Нельзя просто “заказать AI-модуль” без:
+- своего стенда;
+- своих видеоданных;
+- своего описания use cases;
+- своей схемы целевой эксплуатации.
+
+Иначе результат будет красивой демкой, но не системой для реального флота.
+
+---
+
+## 17. Основные риски
+
+### Технические риски
+- недостаточное качество RTSP-потоков;
+- низкая пригодность изображения для детекции;
+- большое количество false positives на морских сценах;
+- проблемы с тепловым режимом Jetson;
+- нестабильность carrier board / power;
+- нехватка реальных данных для обучения и оценки;
+- высокий network jitter при удалённой подаче потоков.
+
+### Организационные риски
+- распыление внимания на множество параллельных проектов;
+- отсутствие фиксированного owner time slot под AI_VISION_SYSTEM;
+- перенос сроков из-за приоритета судовых ремонтов и эксплуатационных задач;
+- затягивание выбора железа;
+- отсутствие регулярного review цикла.
+
+### Продуктовые риски
+- модель что-то “видит”, но это не даёт эксплуатационной пользы;
+- полезность для мостика неочевидна;
+- слишком много ложных тревог;
+- слишком сложен переход от демо к реальной shipboard системе.
+
+---
+
+## 18. Меры снижения рисков
+
+- жёстко ограничить scope первого этапа;
+- сосредоточиться на 1 стенде и 1 baseline pipeline;
+- использовать 1–3 потока, а не пытаться сразу охватить весь флот;
+- фиксировать ежемесячные выводы;
+- заранее определить success criteria;
+- не начинать fine-tuning до того, как понятна пригодность baseline;
+- не пытаться параллельно делать и full AI, и full operator UI, и full sensor fusion.
+
+---
+
+## 19. Success criteria до сентября 2026
+
+Проект можно считать успешным на текущем этапе, если к середине сентября 2026 выполнены следующие условия:
+
+1. Собран и стабильно работает один lab stand на базе Jetson Orin NX.
+2. Подключены и обработаны 1–3 RTSP-потока.
+3. Запущен baseline object detection pipeline.
+4. Реализовано сохранение snapshots / clips / events.
+5. Собран первичный набор реальных maritime scenes.
+6. Выполнена оценка baseline model.
+7. Понятно, нужен ли fine-tuning.
+8. Подготовлен go / no-go документ по следующему этапу.
+
+---
+
+## 20. Minimal management cadence
+
+### Рекомендуемый ритм
+- короткий weekly review для фиксации статуса;
+- monthly checkpoint по deliverables;
+- отдельный decision review после model evaluation.
+
+### Рекомендуемые артефакты
+- monthly log;
+- список blockers;
+- backlog;
+- список решений по архитектуре;
+- таблица observations from real streams.
+
+---
+
+## 21. Рекомендуемая структура репозитория
+
+```text
+AI-maritime-detection/
+├─ README.md
+├─ ROADMAP_AI_VISION_SYSTEM.md
+├─ PROJECT_SCOPE.md
+├─ SUCCESS_CRITERIA.md
+├─ RISKS_AND_ASSUMPTIONS.md
+├─ docs/
+│  ├─ hardware/
+│  │  ├─ HARDWARE_DECISION.md
+│  │  ├─ PROCUREMENT_LIST.md
+│  │  └─ BOM_LAB_STAND.md
+│  ├─ setup/
+│  │  ├─ LAB_SETUP.md
+│  │  ├─ NETWORKING.md
+│  │  └─ INSTALLATION_NOTES.md
+│  ├─ pipeline/
+│  │  ├─ RTSP_PIPELINE.md
+│  │  ├─ BASELINE_INFERENCE.md
+│  │  └─ EVENT_LOGIC.md
+│  ├─ data/
+│  │  ├─ DATASET_STRATEGY.md
+│  │  ├─ OBJECT_CLASSES.md
+│  │  └─ MODEL_EVALUATION_REPORT.md
+│  └─ architecture/
+│     ├─ TARGET_ARCHITECTURE_V1.md
+│     ├─ EDGE_VS_CORE_SPLIT.md
+│     └─ SCALING_ASSUMPTIONS.md
+└─ reports/
+   ├─ 2026-03.md
+   ├─ 2026-04.md
+   ├─ 2026-05.md
+   ├─ 2026-06.md
+   ├─ 2026-07.md
+   └─ GO_NO_GO_REPORT.md
